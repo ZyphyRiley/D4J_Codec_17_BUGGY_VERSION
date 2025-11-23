@@ -145,49 +145,7 @@ public class DefaultBoxAndWhiskerCategoryDataset extends AbstractDataset
             Comparable columnKey) {
 
         this.data.addObject(item, rowKey, columnKey);
-        
-        // update cached min and max values
-        int r = this.data.getRowIndex(rowKey);
-        int c = this.data.getColumnIndex(columnKey);
-        if ((this.maximumRangeValueRow == r && this.maximumRangeValueColumn 
-                == c) || (this.minimumRangeValueRow == r 
-                && this.minimumRangeValueColumn == c))  {
-            updateBounds();
-        }
-        
-            double minval = Double.NaN;
-            if (item.getMinOutlier() != null) {
-                minval = item.getMinOutlier().doubleValue();
-            }
-            double maxval = Double.NaN;
-            if (item.getMaxOutlier() != null) {
-                maxval = item.getMaxOutlier().doubleValue();
-            }
-        
-            if (Double.isNaN(this.maximumRangeValue)) {
-                this.maximumRangeValue = maxval;
-                this.maximumRangeValueRow = r;
-                this.maximumRangeValueColumn = c;
-            }
-            else if (maxval > this.maximumRangeValue) {
-                this.maximumRangeValue = maxval;
-                this.maximumRangeValueRow = r;
-                this.maximumRangeValueColumn = c;
-            }
-        
-            if (Double.isNaN(this.minimumRangeValue)) {
-                this.minimumRangeValue = minval;
-                this.minimumRangeValueRow = r;
-                this.minimumRangeValueColumn = c;
-            }
-            else if (minval < this.minimumRangeValue) {
-                this.minimumRangeValue = minval;
-                this.minimumRangeValueRow = r;
-                this.minimumRangeValueColumn = c;
-            }
-        
-        this.rangeBounds = new Range(this.minimumRangeValue,
-              this.maximumRangeValue);
+        updateBounds();
         fireDatasetChanged();
 
     }
@@ -739,6 +697,47 @@ public class DefaultBoxAndWhiskerCategoryDataset extends AbstractDataset
     private void updateBounds() {
         this.minimumRangeValue = Double.NaN;
         this.maximumRangeValue = Double.NaN;
+        for (int r = 0; r < this.data.getRowCount(); r++) {
+            for (int c = 0; c < this.data.getColumnCount(); c++) {
+                BoxAndWhiskerItem item = getItem(r, c);
+                if (item != null) {
+                    Number minOutlier = item.getMinOutlier();
+                    if (minOutlier != null) {
+                        double min = minOutlier.doubleValue();
+                        if (!Double.isNaN(min)) {
+                            if (Double.isNaN(this.minimumRangeValue)) {
+                                this.minimumRangeValue = min;
+                            }
+                            else {
+                                this.minimumRangeValue = Math.min(
+                                        this.minimumRangeValue, min);
+                            }
+                        }
+                    }
+                    Number maxOutlier = item.getMaxOutlier();
+                    if (maxOutlier != null) {
+                        double max = maxOutlier.doubleValue();
+                        if (!Double.isNaN(max)) {
+                            if (Double.isNaN(this.maximumRangeValue)) {
+                                this.maximumRangeValue = max;
+                            }
+                            else {
+                                this.maximumRangeValue = Math.max(
+                                        this.maximumRangeValue, max);
+                                
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (Double.isNaN(this.maximumRangeValue)) {
+            this.rangeBounds = new Range(0.0, 0.0);
+        }
+        else {
+            this.rangeBounds = new Range(this.minimumRangeValue, 
+                    this.maximumRangeValue);
+        }
     }
     
     /**
